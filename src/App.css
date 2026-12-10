@@ -889,6 +889,7 @@ main {
 
 .stress-tests h3 { margin: 0 0 6px; color: #f7931a; }
 .stress-tests p { margin: 0; }
+.stress-tests a { color: #f7931a; }
 .stress-tests fieldset { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
 .stress-tests legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .stress-test { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-top: 1px solid rgba(255, 255, 255, 0.15); }

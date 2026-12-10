@@ -307,6 +307,18 @@ describe('README', () => {
   });
 });
 
+describe('reasoning page', () => {
+  it("shows the app's odds, confidence and BTC figures", () => {
+    const page = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'stress-tests.html'), 'utf8');
+    const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf8');
+    const pageRows = Array.from(page.matchAll(/<td class="n">(\d+)%<\/td><td class="n">(\d+)%<\/td><td class="n">(\d+\.\d\d)<\/td>/g)).map(m => m.slice(1));
+    const readmeRows = Array.from(readme.matchAll(/^\|.*\| (\d+)% \| (\d+)% \| (\d+\.\d\d) \|$/gm)).map(m => m.slice(1));
+    expect(pageRows).toHaveLength(PRICE_PATHS.length);
+    expect(pageRows).toEqual(readmeRows);
+    expect(pageRows.map(r => r[0])).toEqual(PRICE_PATHS.map(id => DEFAULT_ODDS[id]));
+  });
+});
+
 describe('odds and confidence', () => {
   const odds = Object.fromEntries(Object.entries(DEFAULT_ODDS).map(([k, v]) => [k, Number(v)])) as Record<OutcomeId, number>;
   const inputs = { bitcoinAmount: 0, cashAmount: 0, annualWithdrawal: 100000, yearsUntilRetirement: 0, monthlySavingsEnabled: false, monthlySavingsAmount: 0 };

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="How the Bitcoin Retirement Calculator's stress tests and their odds were chosen." />
+<title>Why these stress tests? | Bitcoin Retirement Calculator</title>
+<style>
+  :root { color-scheme: dark; --bg: #0f1419; --card: #1a1f2e; --ink: #e8e8e8; --soft: #b4bac6; --line: #343c4e; --accent: #f7931a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background: linear-gradient(135deg, #1a1f2e, #2d3748); border-bottom: 1px solid rgba(247, 147, 26, 0.2); padding: 14px 20px; }
+  header a { font-weight: 600; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; }
+  a { color: var(--accent); }
+  h1 { color: var(--accent); font-size: 2.1rem; line-height: 1.2; margin: 12px 0; }
+  h2 { font-size: 1.4rem; line-height: 1.3; margin: 48px 0 10px; }
+  h3 { font-size: 1.05rem; margin: 28px 0 6px; }
+  p, ul { margin: 0 0 14px; }
+  ul { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .lede { font-size: 1.15rem; }
+  .soft { color: var(--soft); font-size: 0.88rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 18px 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .scroll { overflow-x: auto; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-weight: 600; }
+  .r { text-align: right; }
+  .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  figure { margin: 20px 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  figcaption { font-weight: 600; margin-bottom: 10px; }
+  figcaption span { display: block; font-weight: 400; }
+  #plot { position: relative; }
+  #plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  #tip { position: absolute; top: 4px; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.5; white-space: nowrap; }
+  #tip i, .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.85rem; margin-bottom: 8px; }
+  details { margin-top: 10px; font-size: 0.9rem; }
+  summary { cursor: pointer; color: var(--soft); }
+  .bar { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 0.9rem; margin: 5px 0; }
+  .bar div { display: flex; align-items: center; gap: 8px; padding-right: 44px; }
+  .bar b { display: block; height: 16px; border-radius: 0 4px 4px 0; background: #6b7689; }
+  .bar.ours b { background: var(--accent); }
+  .bar div span { margin-right: -44px; width: 36px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 620px) {
+    #tests, #tests tbody { display: block; }
+    #tests thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #tests tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    #tests td { border: 0; padding: 0; text-align: left; }
+    #tests td:first-child, #tests td:last-child { grid-column: 1 / -1; }
+    #tests td:first-child { font-weight: 600; }
+    
+    #tests td:nth-child(2)::after { content: " odds"; }
+    #tests td:nth-child(3):not(:empty)::after { content: " confidence"; }
+    #tests td:nth-child(4):not(:empty)::after { content: " BTC*"; }
+    th, td { padding: 8px 6px; }
+    main { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (max-width: 520px) { body { font-size: 16px; } h1 { font-size: 1.75rem; } .bar { grid-template-columns: 112px 1fr; } }
+</style>
+</head>
+<body>
+<header><a href="/">&larr; Bitcoin Retirement Calculator</a></header>
+<main>
+<h1>Why these stress tests?</h1>
+<p class="lede">Every stress test asks one question. Could your Bitcoin pay for 30 years of retirement if the price stays far below its long-term trend when you start selling? This page explains how we chose the tests, where the odds come from and what would change our minds.</p>
+<p class="soft">Written December 10, 2026. Market figures are the latest available then.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">The short version</h2>
+  <ul>
+    <li><strong>The first few years matter most.</strong> Bitcoin sold at a low price can't benefit from a later recovery. In our hardest test, a plan with no cash sells about 80% of its Bitcoin in the first five years.</li>
+    <li><strong>The Power Law is the best long-term model we know of.</strong> <a href="https://github.com/nostrgamer/BitcoinRetirement#the-model">It</a> puts Bitcoin's trend near $160,000 today, against an actual price near $50,000. Fitted only to prices through 2017, it gives almost the same trend, so it has <a href="#walk-forward">held up on nine years of prices it had never seen</a>.</li>
+    <li><strong>The odds rest on three things.</strong> We studied Bitcoin's price history and the Power Law. We tested how far price could fall without breaking the Power Law in the first years of retirement, when a plan is most vulnerable. We also studied what caused long slumps in other markets and whether those causes apply to Bitcoin.</li>
+    <li><strong>We stop at four lost years.</strong> In our hardest test, Bitcoin is only about $65,000 in 2031, below its 2021 high. If it stayed there any longer, a decade would have passed with no gain. Adoption would have stalled, and within a year the Power Law would have failed. At that point Bitcoin is failing, and no plan that depends on it is safe. We give that a 5% chance, so scores stop at 95%.</li>
+  </ul>
+</div>
+
+<h2>The tests and their odds</h2>
+<p>With no cash, a plan that passes one test also passes every test that needs less Bitcoin. Confidence adds up the odds of all of them. In this example, 7 BTC passes the first four and scores 78%. If you have cash, the app adds up the odds of whichever tests you pass.</p>
+<div class="scroll"><table class="tests" id="tests">
+<thead><tr><th>Test</th><th class="n">Odds</th><th class="n">Confidence</th><th class="n">BTC needed*</th><th>Why these odds</th></tr></thead>
+<tbody>
+<tr><td>Faster growth</td><td class="n">8%</td><td class="n">8%</td><td class="n">4.71</td><td>Possible if big institutions arrive quickly. Growth has been slowing, so we keep the odds low.</td></tr>
+<tr><td>Normal recovery</td><td class="n">40%</td><td class="n">48%</td><td class="n">5.38</td><td>Matches the slowest of our estimates from past prices.</td></tr>
+<tr><td>Half-speed recovery</td><td class="n">25%</td><td class="n">73%</td><td class="n">6.57</td><td>Bitcoin is larger now and fell further below trend than at any low since 2012, so it could take twice as long.</td></tr>
+<tr><td>A record crash every four years</td><td class="n">5%</td><td class="n">78%</td><td class="n">6.82</td><td>Bitcoin often crashes on a four-year cycle, but matching the record low every time would be new.</td></tr>
+<tr><td>Slower growth</td><td class="n">12%</td><td class="n">90%</td><td class="n">7.77</td><td>New technologies slow as they mature. Growth has slowed in recent years, but there are too few years to be sure.</td></tr>
+<tr><td>No recovery</td><td class="n">3%</td><td class="n">93%</td><td class="n">11.12</td><td>Bitcoin returned to trend after every earlier low. Here it never does. Price still rises with the trend, to about $138,000 by 2031.</td></tr>
+<tr><td>Lost years</td><td class="n">2%</td><td class="n">95%</td><td class="n">12.37</td><td>Price falls further behind for four years, about as far as it can before the Power Law fails. It reaches only about $65,000 by 2031.</td></tr>
+<tr><td>Bitcoin breaks</td><td class="n">5%</td><td></td><td></td><td>Not tested. Security fails, people leave or price stalls for much longer than in Lost years.</td></tr>
+</tbody></table></div>
+<p class="soft">* Spending $100,000 in the first year, rising 3% a year, for 30 years from January 2027, with no cash.</p>
+
+<figure>
+  <figcaption>Four of the seven tests<span class="soft">Price as a multiple of the Power Law trend. The trend itself rises about 13 times in ten years, so a flat line here is a rising price.</span></figcaption>
+  <div class="legend" id="legend"></div>
+  <div id="plot"></div>
+  <details><summary>Show the numbers</summary><div class="scroll"><table id="plot-table"></table></div></details>
+</figure>
+
+<h2>Why every test starts at the record low</h2>
+<p>On December 5, 2026, Bitcoin closed at 0.27 times trend, further below it than at any time since 2012. Every test for someone retiring now opens there, at about $44,000. Price could still go lower. If you retire later, faster growth starts higher and slower growth starts lower.</p>
+<p>If the tests started from today's price, they would be easiest just after a boom and hardest just after a crash. Plans made near a top would look safer than they are.</p>
+
+<h2>What the numbers say</h2>
+<h3 id="walk-forward">The Power Law has held up on new prices</h3>
+<p>A curve fitted to all of its data can look good and then fail on new prices. So we fitted the Power Law again using only the prices available at the end of each year shown, then compared the results. The exponent sets how fast the trend grows.</p>
+<div class="scroll"><table>
+<thead><tr><th>Using prices through</th><th class="r">Exponent</th><th class="r">Trend it gives for today</th></tr></thead>
+<tbody>
+<tr><td>2017</td><td class="n">5.73</td><td class="n">$164,000</td></tr>
+<tr><td>2019</td><td class="n">5.80</td><td class="n">$187,000</td></tr>
+<tr><td>2021</td><td class="n">5.89</td><td class="n">$212,000</td></tr>
+<tr><td>2023</td><td class="n">5.71</td><td class="n">$165,000</td></tr>
+<tr><td>2025</td><td class="n">5.70</td><td class="n">$162,000</td></tr>
+<tr><td><strong>The app</strong></td><td class="n"><strong>5.69</strong></td><td class="n"><strong>$160,000</strong></td></tr>
+</tbody></table></div>
+<p>The exponent has barely moved. Every daily close since 2017 has stayed within two standard deviations of the curve drawn in 2017, including this month's record low. The typical close was 12% below it.</p>
+<h3>Past recoveries set the pace</h3>
+<p>Earlier recoveries closed half the gap to trend in about 7 to 13 months, and the normal test uses 13. The full 14.7 years of prices also fit anything from six months to no recovery at all, so we test that whole range. The evidence below sets the odds for each.</p>
+
+<h3>The 2025 peak was mild</h3>
+<p>Most long stalls in other markets followed extreme prices. These measures don't rely on the Power Law, and all three were lower in 2025 than at past peaks.</p>
+<div class="scroll"><table>
+<thead><tr><th>Peak</th><th class="r">Price vs. holders' average cost</th><th class="r">Price vs. 200-day average</th><th class="r">Gain in prior 90 days</th></tr></thead>
+<tbody>
+<tr><td>December 2013</td><td class="n">4.7&times;</td><td class="n">5.7&times;</td><td class="n">827%</td></tr>
+<tr><td>December 2017</td><td class="n">4.4&times;</td><td class="n">3.8&times;</td><td class="n">429%</td></tr>
+<tr><td>November 2021</td><td class="n">2.9&times;</td><td class="n">1.5&times;</td><td class="n">48%</td></tr>
+<tr><td><strong>October 2025</strong></td><td class="n"><strong>2.3&times;</strong></td><td class="n"><strong>1.2&times;</strong></td><td class="n"><strong>15%</strong></td></tr>
+</tbody></table></div>
+<p>A mild peak didn't prevent a 65% fall, and such a deep fall without a mania may mean growth is slowing. That's one reason we test for it.</p>
+
+<h3>Other markets have stalled for much longer</h3>
+<p>We looked at markets that fell 60%, then measured how long price took to double from there.</p>
+<figure>
+  <figcaption>Years to double after falling 60%<span class="soft">Our tests in orange. Dividends not included.</span></figcaption>
+  <div class="bar ours"><span>No recovery</span><div><b style="width:7.5%"></b><span>2.3</span></div></div>
+  <div class="bar"><span>Bitcoin's slowest</span><div><b style="width:8.8%"></b><span>2.7</span></div></div>
+  <div class="bar"><span>Apple, 2000</span><div><b style="width:13.3%"></b><span>4.1</span></div></div>
+  <div class="bar ours"><span>Lost years</span><div><b style="width:14.3%"></b><span>4.4</span></div></div>
+  <div class="bar"><span>Amazon, 1999</span><div><b style="width:23.1%"></b><span>7.1</span></div></div>
+  <div class="bar"><span>Nasdaq, 2000</span><div><b style="width:40.9%"></b><span>12.6</span></div></div>
+  <div class="bar"><span>Microsoft, 1999</span><div><b style="width:44.2%"></b><span>13.6</span></div></div>
+  <div class="bar"><span>US stocks, 1929</span><div><b style="width:65.9%"></b><span>20.3</span></div></div>
+  <div class="bar"><span>Cisco, 2000</span><div><b style="width:67.9%"></b><span>20.9</span></div></div>
+  <div class="bar"><span>Japan, 1989</span><div><b style="width:100%"></b><span>30.8</span></div></div>
+</figure>
+<p>We picked these because they stalled, so they show how long a stall can last and not how often one happens. Companies that never came back aren't shown. Most of these began from extreme prices, a banking crisis or trouble at one company, so we don't think they're close matches for Bitcoin.</p>
+<p>Still, Lost years doesn't cover a stall as long as Amazon's. If Bitcoin stayed at $44,000 from 2027 to 2034, then recovered at half speed, the plan in the table would need about 23 BTC. By then the Power Law would have failed, so this belongs to our last 5%. Income, cash or lower spending is a better answer to it than more Bitcoin.</p>
+
+<h3>Gold after 1980 is the closest warning</h3>
+<p>Gold is also scarce and pays no interest. It fell 61% from January 1980 to April 2001. The first years worked off an extreme price, and Bitcoin's 2025 peak was much milder. Gold then fell another 37% from 1990 to 2001, when ten-year Treasuries paid about 3.5 points more than inflation.</p>
+<p>Inflation-protected ten-year Treasuries pay about 2.9 points over inflation today. We think rates that high will be hard to keep for a decade. US government debt is 121% of GDP, up from 52% in 1990, and interest already takes about 22% of federal revenue.</p>
+
+<h2>Why we expect Bitcoin to recover</h2>
+<p>These are the main reasons, and the limit of each.</p>
+<div class="scroll"><table>
+<thead><tr><th>Reason</th><th>Its limit</th></tr></thead>
+<tbody>
+<tr><td><strong>Supply is fixed.</strong> No more than 21 million Bitcoin can exist, and the schedule is known.</td><td>A fixed supply prevents a glut. It doesn't create demand.</td></tr>
+<tr><td><strong>Government debt favors scarce assets.</strong> The easiest way out of heavy debt is to keep rates below inflation.</td><td>No one knows when. Japan has carried more debt for decades.</td></tr>
+<tr><td><strong>Large institutions are involved.</strong> ETFs, banks and public companies now earn money from Bitcoin's growth.</td><td>Their clients can leave. US Bitcoin ETFs held about 14% fewer coins in early December 2026 than in October 2025.</td></tr>
+<tr><td><strong>Adoption is still early.</strong> Pensions, insurers and endowments hold very little.</td><td>Growth slows as a technology matures, which is why we include a slower growth test.</td></tr>
+</tbody></table></div>
+
+<h2>What would change our minds</h2>
+<ul>
+  <li><strong>A full year far below trend.</strong> The Power Law's authors say it fails if price spends a year below about one-eighth of trend.</li>
+  <li><strong>No recovery by 2031.</strong> Price still near one-quarter of trend would suggest Bitcoin is growing more slowly for good.</li>
+  <li><strong>Years of high rates after inflation.</strong> We think this is a large part of what held gold back.</li>
+  <li><strong>Adoption that stays weak.</strong> The number of addresses holding Bitcoin grew only about 4% in the past year. In December 2026 one of the authors said their address growth test had failed. ETFs hide some growth, because one address can hold coins for thousands of people. We still use the Power Law, and this is one reason slower growth gets 12%.</li>
+  <li><strong>A security failure.</strong> A large enough quantum computer could break today's signatures if Bitcoin doesn't upgrade in time.</li>
+</ul>
+
+<h2>What the tests leave out</h2>
+<ul>
+  <li><strong>Taxes.</strong> Include any tax on Bitcoin sales in the spending you enter.</li>
+  <li><strong>Losing your Bitcoin.</strong> Lost keys, theft and failed custodians aren't tested.</li>
+  <li><strong>Faster-rising costs.</strong> Spending rises 3% a year. Health care or housing could rise faster.</li>
+  <li><strong>Interest on cash.</strong> Cash earns nothing here, which makes plans with a lot of it look slightly worse.</li>
+  <li><strong>Your choices.</strong> Part-time work or lower spending in a bad year helps more than almost anything else.</li>
+</ul>
+
+<h2>The bottom line</h2>
+<p>We think Bitcoin will recover, and we can't say when. The tests check whether you can afford to wait. A plan that passes all seven can fund 30 years even if Bitcoin only reaches about $65,000 by 2031 and then recovers slowly. A longer stall could still break it.</p>
+<p><a href="/">Test your plan</a></p>
+
+<p class="soft">Sources and method. Bitcoin price and holder cost from <a href="https://coinmetrics.io">Coin Metrics</a>. Interest rates, debt, inflation, Nasdaq and Nikkei from <a href="https://fred.stlouisfed.org">FRED</a>. ETF holdings from Checkonchain. Apple, Amazon, Microsoft and Cisco from Yahoo Finance. US stocks from 1929 are Robert Shiller's monthly S&amp;P data, and gold is a monthly average. The model and its tests are <a href="https://github.com/nostrgamer/BitcoinRetirement">open source</a>. This is not financial advice.</p>
+</main>
+<script>
+(function () {
+  var low = Math.pow(10, -0.9), recover = function (t, half, top, from) { return top * Math.pow(from / top, Math.pow(0.5, 12 * t / half)); };
+  var series = [
+    { name: 'Normal recovery', color: '#3987e5', at: function (k) { return recover(k, 13, 1, 0.27); } },
+    { name: 'Lost years', color: '#d95926', at: function (k) { return k <= 4 ? 0.27 * Math.pow(low / 0.27, k / 4) : recover(k - 4, 26, 0.84, low); } },
+    { name: 'Half-speed recovery', color: '#199e70', at: function (k) { return recover(k, 26, 0.84, 0.27); } },
+    { name: 'No recovery', color: '#9085e9', at: function () { return 0.27; } }
+  ];
+  var N = 10, NS = 'http://www.w3.org/2000/svg', plot = document.getElementById('plot'), W, H = 300, L = 44, R = 14, T = 14, B = 44;
+  var add = function (parent, tag, attrs, text) {
+    var el = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (a) { el.setAttribute(a, attrs[a]); });
+    if (text) el.textContent = text;
+    parent.appendChild(el); return el;
+  };
+  var X = function (k) { return L + (W - L - R) * k / N; }, Y = function (v) { return T + (H - T - B) * (1 - v / 1.1); };
+  var fmt = function (v) { return v.toFixed(2) + '×'; };
+  series.forEach(function (s) {
+    var item = document.createElement('span'), key = document.createElement('i');
+    key.style.background = s.color; item.appendChild(key); item.appendChild(document.createTextNode(s.name));
+    document.getElementById('legend').appendChild(item);
+  });
+  var draw = function () {
+    W = Math.max(280, plot.clientWidth); plot.textContent = '';
+    var svg = add(plot, 'svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', tabindex: '0', 'aria-label': 'Price as a multiple of trend over the first ten years in four tests. The numbers are in the table below.' });
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
+      add(svg, 'line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#343c4e' });
+      add(svg, 'text', { x: L - 6, y: Y(v) + 4, fill: '#b4bac6', 'font-size': 12, 'text-anchor': 'end' }, fmt(v));
+    });
+    add(svg, 'text', { x: W - R, y: Y(1) - 5, fill: '#b4bac6', 'font-size': 12, 'text-anchor': 'end' }, 'trend');
+    for (var k = 0; k <= N; k += 2) add(svg, 'text', { x: X(k), y: H - 24, fill: '#b4bac6', 'font-size': 12, 'text-anchor': 'middle' }, String(k));
+    add(svg, 'text', { x: (L + W - R) / 2, y: H - 5, fill: '#b4bac6', 'font-size': 12, 'text-anchor': 'middle' }, 'Years after retiring');
+    var hair = add(svg, 'line', { y1: T, y2: H - B, stroke: '#b4bac6', visibility: 'hidden' });
+    series.forEach(function (s) {
+      var d = '';
+      for (var i = 0; i <= N * 4; i++) d += (i ? 'L' : 'M') + X(i / 4).toFixed(1) + ' ' + Y(s.at(i / 4)).toFixed(1);
+      add(svg, 'path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+      add(svg, 'circle', { cx: X(N), cy: Y(s.at(N)), r: 5, fill: s.color, stroke: '#1a1f2e', 'stroke-width': 2 });
+    });
+    var tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; plot.appendChild(tip);
+    var year = 0, show = function (k) {
+      year = Math.min(N, Math.max(0, k)); tip.textContent = ''; tip.hidden = false;
+      var head = document.createElement('div'); head.textContent = 'Year ' + year; tip.appendChild(head);
+      series.forEach(function (s) {
+        var row = document.createElement('div'), key = document.createElement('i'), val = document.createElement('strong');
+        key.style.background = s.color; val.textContent = fmt(s.at(year));
+        row.appendChild(key); row.appendChild(val); row.appendChild(document.createTextNode(' ' + s.name)); tip.appendChild(row);
+      });
+      hair.setAttribute('x1', X(year)); hair.setAttribute('x2', X(year)); hair.setAttribute('visibility', 'visible');
+      var scale = plot.clientWidth / W, x = X(year) * scale;
+      tip.style.left = Math.max(0, Math.min(plot.clientWidth - tip.offsetWidth, x > plot.clientWidth / 2 ? x - tip.offsetWidth - 10 : x + 10)) + 'px';
+    };
+    var hide = function () { tip.hidden = true; hair.setAttribute('visibility', 'hidden'); };
+    svg.addEventListener('pointermove', function (e) {
+      var r = svg.getBoundingClientRect(); show(Math.round(((e.clientX - r.left) * W / r.width - L) / (W - L - R) * N));
+    });
+    svg.addEventListener('pointerleave', hide); svg.addEventListener('blur', hide); svg.addEventListener('focus', function () { show(year); });
+    svg.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') show(year + 1); if (e.key === 'ArrowLeft') show(year - 1); });
+  };
+  draw(); window.addEventListener('resize', draw);
+  var table = document.getElementById('plot-table'), row = function (cells, tag) {
+    var tr = document.createElement('tr');
+    cells.forEach(function (c, i) { var td = document.createElement(tag); td.textContent = c; if (i) td.className = 'n'; tr.appendChild(td); });
+    table.appendChild(tr);
+  };
+  row(['Year'].concat(series.map(function (s) { return s.name; })), 'th');
+  for (var y = 0; y <= N; y++) row([String(y)].concat(series.map(function (s) { return fmt(s.at(y)); })), 'td');
+})();
+</script>
+</body>
+</html>
